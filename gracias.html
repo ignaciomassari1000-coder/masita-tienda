@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¡Gracias por tu compra! · Masita Market</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F6F9FE;font-family:Montserrat,system-ui,sans-serif;color:#0A2A6B;padding:20px;box-sizing:border-box}
+.box{background:#fff;border:1px solid #DCE7F6;border-radius:22px;padding:36px 28px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 40px rgba(10,42,107,.08)}
+.ic{width:68px;height:68px;border-radius:50%;background:#DCFCE7;color:#16A34A;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:34px;font-weight:900}
+.ic.p{background:#FEF3C7;color:#B45309}
+h1{font-size:26px;margin:0 0 10px}
+p{color:#4A5A78;line-height:1.6;margin:0 0 10px}
+.code{font-weight:800;color:#0A2A6B}
+a{display:inline-block;margin-top:14px;background:#1E6FE0;color:#fff;text-decoration:none;font-weight:800;padding:13px 22px;border-radius:999px}
+a.wa{background:#22C55E;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ic" id="ic">✓</div>
+  <h1 id="t">¡Pago aprobado!</h1>
+  <p id="m">Ya recibimos tu pago. Preparamos tu pedido y te escribimos por WhatsApp con el costo de envío y el número de seguimiento.</p>
+  <p id="o"></p>
+  <a href="/">Volver a la tienda</a><a class="wa" id="wa" href="https://wa.me/5491178880281" target="_blank" rel="noopener">WhatsApp</a>
+</div>
+<script>
+var q = new URLSearchParams(location.search);
+if (q.get("estado") === "pendiente" || q.get("status") === "pending" || q.get("collection_status") === "pending") {
+  document.getElementById("ic").className = "ic p"; document.getElementById("ic").textContent = "…";
+  document.getElementById("t").textContent = "Pago pendiente";
+  document.getElementById("m").textContent = "Tu pago está en proceso (por ejemplo, si pagaste en efectivo). Apenas se acredite, preparamos tu pedido.";
+}
+var order = q.get("external_reference");
+try { order = order || localStorage.getItem("mm_last_order"); if (q.get("status") === "approved" || q.get("collection_status") === "approved") localStorage.removeItem("mm_cart"); } catch (e) {}
+if (order) {
+  var o = document.getElementById("o"); o.textContent = "Número de pedido: "; var s = document.createElement("span"); s.className = "code"; s.textContent = order; o.appendChild(s);
+  document.getElementById("wa").href = "https://wa.me/5491178880281?text=" + encodeURIComponent("Hola! Hice el pedido " + order + " y ya pagué por Mercado Pago.");
+}
+</script>
+</body>
+</html>

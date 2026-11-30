@@ -306,7 +306,7 @@ body.open .drawer{transform:none}
 <script src="lib/catalog.js"></script>
 <script>
 var WA = "5491178880281";
-var P = MM.CATALOG;
+var P = MM.CATALOG.filter(function (p) { return !p.hidden || /[?&]prueba=1/.test(location.search); });
 var cart = {};
 try { cart = JSON.parse(localStorage.getItem("mm_cart") || "{}") || {}; } catch (e) { cart = {}; }
 function save() { try { localStorage.setItem("mm_cart", JSON.stringify(cart)); } catch (e) {} }

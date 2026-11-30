@@ -293,9 +293,9 @@ body.open .drawer{transform:none}
       <label class="full">Aclaraciones (opcional)<textarea id="f_nota" rows="2"></textarea></label>
     </div>
     <div class="note" id="formMsg"></div>
-    <div class="alert" id="payErr" hidden></div>
   </div>
   <footer>
+    <div class="alert" id="payErr" role="alert" hidden></div>
     <button class="btn-mp" id="mpBtn" type="button">Pagar con Mercado Pago</button>
     <a class="btn btn-wa" id="waBtn" href="#" target="_blank" rel="noopener">Pedir por WhatsApp (transferencia)</a>
   </footer>
@@ -428,16 +428,24 @@ document.getElementById("mpBtn").onclick = function () {
   var btn = this, err = document.getElementById("payErr");
   if (missing().length) return;
   btn.disabled = true; btn.textContent = "Conectando con Mercado Pago…"; err.hidden = true;
+  var ctl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
   fetch("/api/create-preference", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl ? ctl.signal : undefined,
     body: JSON.stringify({ items: cartItems().map(function (it) { return { id: it.p.id, q: it.q }; }), buyer: buyer() })
-  }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+  }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (x) {
-      if (!x.ok || !x.d.url) throw new Error(x.d.error || "No se pudo iniciar el pago.");
+      clearTimeout(timer);
+      if (!x.ok || !x.d.url) throw new Error(x.d.error ? "El pago con Mercado Pago todavía no está disponible." : "No se pudo iniciar el pago.");
       try { localStorage.setItem("mm_last_order", x.d.order); } catch (e) {}
       window.location.href = x.d.url;
     })
-    .catch(function (e) { err.textContent = e.message + " También podés pedir por WhatsApp."; err.hidden = false; btn.disabled = false; btn.textContent = "Pagar con Mercado Pago"; });
+    .catch(function (e) {
+      clearTimeout(timer);
+      if (e && e.name === "AbortError") e = new Error("Mercado Pago tardó demasiado en responder.");
+      err.textContent = e.message + " Mientras tanto, pedí por WhatsApp con el botón verde.";
+      err.hidden = false; btn.disabled = false; btn.textContent = "Pagar con Mercado Pago";
+    });
 };
 
 /* Drawer */

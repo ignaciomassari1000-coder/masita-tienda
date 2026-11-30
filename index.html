@@ -285,7 +285,8 @@ body.open .drawer{transform:none}
     <div class="form">
       <label class="full">Nombre y apellido<input id="f_nombre" autocomplete="name"></label>
       <label>Teléfono<input id="f_tel" autocomplete="tel" inputmode="tel"></label>
-      <label>Email (opcional)<input id="f_mail" autocomplete="email" type="email"></label>
+      <label>Email <small id="mailHint">(opcional)</small><input id="f_mail" autocomplete="email" type="email"></label>
+      <label>DNI <small id="dniHint">(opcional)</small><input id="f_dni" inputmode="numeric" maxlength="11"></label>
       <label class="full">Calle y número<input id="f_calle" autocomplete="address-line1"></label>
       <label>Piso / depto<input id="f_piso" autocomplete="address-line2"></label>
       <label>Código postal<input id="f_cp" autocomplete="postal-code"></label>
@@ -392,7 +393,7 @@ function renderCart() {
 }
 
 function field(id) { return document.getElementById(id).value.trim(); }
-function buyer() { return { nombre: field("f_nombre"), tel: field("f_tel"), mail: field("f_mail"), calle: field("f_calle"), piso: field("f_piso"), loc: field("f_loc"), prov: field("f_prov"), cp: field("f_cp"), envio: field("f_envio"), nota: field("f_nota") }; }
+function buyer() { return { nombre: field("f_nombre"), tel: field("f_tel"), mail: field("f_mail"), dni: field("f_dni"), calle: field("f_calle"), piso: field("f_piso"), loc: field("f_loc"), prov: field("f_prov"), cp: field("f_cp"), envio: field("f_envio"), nota: field("f_nota") }; }
 
 function buildMessage() {
   var items = cartItems(), b = buyer();
@@ -400,6 +401,7 @@ function buildMessage() {
   items.forEach(function (it) { lines.push(it.q + " x " + it.p.n + " (" + fmt(it.pu) + " c/u) = " + fmt(it.sub) + (it.big ? " [consultar precio]" : "")); });
   lines.push("", "Total productos: " + fmt(items.reduce(function (s, it) { return s + it.sub; }, 0)) + " (envío a coordinar)", "", "Datos de envío:", "Nombre: " + b.nombre, "Teléfono: " + b.tel);
   if (b.mail) lines.push("Email: " + b.mail);
+  if (b.dni) lines.push("DNI: " + b.dni);
   lines.push("Dirección: " + b.calle + (b.piso ? " " + b.piso : ""), "Localidad: " + b.loc, "Provincia: " + b.prov, "Código postal: " + b.cp, "Envío por: " + b.envio);
   if (b.nota) lines.push("Aclaraciones: " + b.nota);
   return lines.join("\n");
@@ -407,6 +409,10 @@ function buildMessage() {
 
 function missing() {
   var need = [["f_nombre","nombre"],["f_tel","teléfono"],["f_calle","calle y número"],["f_cp","código postal"],["f_loc","localidad"],["f_prov","provincia"]];
+  var interior = !/AMBA/.test(field("f_envio"));
+  document.getElementById("mailHint").textContent = interior ? "(para el seguimiento)" : "(opcional)";
+  document.getElementById("dniHint").textContent = interior ? "(lo pide el correo)" : "(opcional)";
+  if (interior) need.push(["f_dni","DNI"],["f_mail","email"]);
   var m = need.filter(function (x) { return !field(x[0]); }).map(function (x) { return x[1]; });
   if (!cartItems().length) m.unshift("productos");
   return m;

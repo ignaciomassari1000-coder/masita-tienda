@@ -52,7 +52,7 @@ button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:8px
   <div class="box"><div class="k">Destinatario</div>
     <div class="to">${esc(b.nombre)}<br>${esc(b.calle)}${b.piso ? " · " + esc(b.piso) : ""}<br>${esc(b.loc)}, ${esc(b.prov)}</div>
     <div class="cp">CP ${esc(b.cp)}</div>
-    <div class="small">Tel: ${esc(b.tel)}</div>
+    <div class="small">Tel: ${esc(b.tel)}${b.dni ? " · DNI " + esc(b.dni) : ""}${b.mail ? " · " + esc(b.mail) : ""}</div>
   </div>
   <div class="box small"><div class="k">Remitente</div>${esc(sender)}</div>
   <div class="box small"><div class="k">Envío por</div>${esc(b.envio || "-")}</div>

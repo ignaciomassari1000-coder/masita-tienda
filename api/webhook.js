@@ -62,6 +62,8 @@ module.exports = async (req, res) => {
     lines.push("Total cobrado: " + fmt(pay.transaction_amount), "",
       "Enviar a: " + (b.nombre || ""), (b.calle || "") + (b.piso ? " " + b.piso : ""),
       (b.loc || "") + ", " + (b.prov || "") + " (CP " + (b.cp || "") + ")", "Tel: " + (b.tel || ""), "Envío por: " + (b.envio || ""));
+    if (b.dni) lines.push("DNI: " + b.dni);
+    if (b.mail) lines.push("Email: " + b.mail);
     if (b.nota) lines.push("Nota: " + b.nota);
     lines.push("", "🖨️ Etiqueta para imprimir:", label);
 

@@ -26,12 +26,14 @@ module.exports = async (req, res) => {
 
   const b = body.buyer;
   const buyer = {
-    nombre: clean(b.nombre, 80), tel: clean(b.tel, 30), mail: clean(b.mail, 100),
+    nombre: clean(b.nombre, 80), tel: clean(b.tel, 30), mail: clean(b.mail, 100), dni: clean(b.dni, 11).replace(/\D/g, ""),
     calle: clean(b.calle, 120), piso: clean(b.piso, 40), loc: clean(b.loc, 80),
     prov: clean(b.prov, 60), cp: clean(b.cp, 12), envio: clean(b.envio, 40), nota: clean(b.nota, 300)
   };
-  const need = ["nombre", "tel", "calle", "loc", "prov", "cp"].filter(k => !buyer[k]);
-  if (need.length) return res.status(400).json({ error: "Faltan datos de envío: " + need.join(", ") });
+  const need = ["nombre", "tel", "calle", "loc", "prov", "cp"];
+  if (!/AMBA/.test(buyer.envio)) need.push("dni", "mail");
+  const faltan = need.filter(k => !buyer[k]);
+  if (faltan.length) return res.status(400).json({ error: "Faltan datos de envío: " + faltan.join(", ") });
 
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const base = "https://" + host;

@@ -104,10 +104,9 @@ section.block{padding:72px 0 0}
 .secure b{color:var(--navy)}
 
 /* DEPOSITO */
-.gallery{display:grid;grid-template-columns:1.1fr 1fr 1fr;grid-template-rows:260px 260px;gap:14px}
-.gallery figure{margin:0;border-radius:var(--radius);overflow:hidden;background:#dfe7f3;position:relative}
-.gallery img{width:100%;height:100%;object-fit:cover}
-.gallery .big{grid-row:1/3}
+.gallery{columns:3;column-gap:14px}
+.gallery figure{margin:0 0 14px;border-radius:var(--radius);overflow:hidden;background:#dfe7f3;position:relative;break-inside:avoid}
+.gallery img{width:100%;height:auto}
 .gallery figcaption{position:absolute;left:12px;bottom:12px;background:rgba(10,42,107,.85);color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px}
 
 /* FOOTER */
@@ -153,9 +152,7 @@ body.open .drawer{transform:none}
   .collage{max-width:420px}
   .strip .wrap{grid-template-columns:repeat(2,1fr)}
   .how{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .gallery{grid-template-columns:1fr 1fr;grid-template-rows:auto}
-  .gallery figure{aspect-ratio:4/5}
-  .gallery .big{grid-row:auto;grid-column:1/-1;aspect-ratio:3/4}
+  .gallery{columns:2}
   footer .wrap{grid-template-columns:1fr}
   .nav nav{display:none}
   .nav .cartBtn{margin-left:auto}
@@ -251,10 +248,15 @@ body.open .drawer{transform:none}
   <div class="wrap">
     <div class="head"><div><h2>Nuestro depósito</h2><p>Stock real, embalado y listo para salir.</p></div></div>
     <div class="gallery">
-      <figure class="big"><img src="img/fundador.jpg" alt="Nacho, de Masita Market, junto a las cajas de mercadería" loading="lazy"><figcaption>Nacho · Masita Market</figcaption></figure>
-      <figure><img src="img/deposito-gato.jpg" alt="Bultos de mercadería apilados en el depósito" loading="lazy"></figure>
-      <figure><img src="img/deposito-bultos.jpg" alt="Dos bultos de mercadería recién llegados" loading="lazy"></figure>
+      <figure><img src="img/fundador.jpg" alt="Nacho, de Masita Market, junto a las cajas de mercadería" loading="lazy"><figcaption>Nacho · Masita Market</figcaption></figure>
+      <figure><img src="img/deposito-despachos.jpg" alt="Caja llena de pedidos embalados y etiquetados para despachar" loading="lazy"><figcaption>Pedidos del día, listos para salir</figcaption></figure>
+      <figure><img src="img/deposito-accesorios.jpg" alt="Caja con parlantes JBL y accesorios" loading="lazy"></figure>
       <figure><img src="img/deposito-ps5-jbl.jpg" alt="Consolas PS5 y parlantes JBL en caja listos para despachar" loading="lazy"><figcaption>PS5 y JBL: ¡consultanos!</figcaption></figure>
+      <figure><img src="img/deposito-auriculares.jpg" alt="Decenas de auriculares inalámbricos A6S en caja" loading="lazy"><figcaption>Auriculares A6S: ¡consultanos!</figcaption></figure>
+      <figure><img src="img/deposito-gato.jpg" alt="Bultos de mercadería apilados en el depósito" loading="lazy"></figure>
+      <figure><img src="img/deposito-nebulizadores.jpg" alt="Dos cajas llenas de nebulizadores mesh" loading="lazy"><figcaption>Nebulizadores: ¡consultanos!</figcaption></figure>
+      <figure><img src="img/deposito-bultos.jpg" alt="Dos bultos de mercadería recién llegados" loading="lazy"></figure>
+      <figure><img src="img/deposito-auto.jpg" alt="Baúl del auto cargado de bultos de mercadería" loading="lazy"><figcaption>Retiramos y entregamos en el día</figcaption></figure>
       <figure><img src="img/deposito-caja.jpg" alt="Bulto embalado con etiqueta de envío" loading="lazy"></figure>
     </div>
   </div>

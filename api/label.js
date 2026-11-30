@@ -56,7 +56,7 @@ button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:8px
   </div>
   <div class="box small"><div class="k">Remitente</div>${esc(sender)}</div>
   <div class="box small"><div class="k">Envío por</div>${esc(b.envio || "-")}</div>
-  <div class="box small"><div class="k">Contenido</div><ul>${items.map(it => `<li>${esc(it.quantity)} x ${esc(it.title)}</li>`).join("")}</ul>
+  <div class="box small"><div class="k">Contenido</div><ul>${items.filter(it => it.id !== "envio").map(it => `<li>${esc(it.quantity)} x ${esc(it.title)}</li>`).join("")}</ul>
     ${b.nota ? `<div style="margin-top:2mm"><b>Nota:</b> ${esc(b.nota)}</div>` : ""}</div>
   <div class="small" style="margin-top:auto">Pago Mercado Pago #${esc(pay.id)}</div>
 </div>

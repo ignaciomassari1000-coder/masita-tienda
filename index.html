@@ -239,7 +239,7 @@ body.open .drawer{transform:none}
     </div>
     <div class="secure">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>
-      <span><b>Nunca te pedimos los datos de tu tarjeta.</b> El pago se hace dentro de Mercado Pago: nosotros solo recibimos el aviso de que tu pago fue aprobado. El costo del envío se coordina por WhatsApp según tu destino: en el día para AMBA y CABA, unos 3 días hábiles al interior.</span>
+      <span><b>Nunca te pedimos los datos de tu tarjeta.</b> El pago se hace dentro de Mercado Pago: nosotros solo recibimos el aviso de que tu pago fue aprobado. El costo del envío se calcula solo según tu zona y se paga junto con el pedido: en el día para AMBA y CABA, de 2 a 5 días hábiles al interior por Correo Argentino.</span>
     </div>
   </div>
 </section>
@@ -278,9 +278,11 @@ body.open .drawer{transform:none}
   <header><h3>Tu pedido</h3><button class="x" id="closeCart" type="button" aria-label="Cerrar">✕</button></header>
   <div class="body">
     <div id="cartLines"></div>
-    <div class="total"><span>Total productos</span><span id="total">$0</span></div>
+    <div class="total" style="font-size:15px;font-weight:600"><span>Productos</span><span id="subtotal">$0</span></div>
+    <div class="total" style="font-size:15px;font-weight:600"><span id="shipName">Envío</span><span id="shipCost">—</span></div>
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
     <div class="warnTxt" id="bigWarn"></div>
-    <div class="note">El envío no está incluido: te lo cotizamos por WhatsApp. AMBA y CABA: llega en el día. Interior: unos 3 días hábiles.</div>
+    <div class="note">El envío se calcula con tu zona. AMBA y CABA: llega en el día (pedidos hasta las 13 h). Interior: Correo Argentino, de 2 a 5 días hábiles.</div>
     <h3 style="margin:8px 0 0;font-size:17px">Datos de envío</h3>
     <div class="form">
       <label class="full">Nombre y apellido<input id="f_nombre" autocomplete="name"></label>
@@ -291,8 +293,9 @@ body.open .drawer{transform:none}
       <label>Piso / depto<input id="f_piso" autocomplete="address-line2"></label>
       <label>Código postal<input id="f_cp" autocomplete="postal-code"></label>
       <label>Localidad<input id="f_loc" autocomplete="address-level2"></label>
-      <label>Provincia<input id="f_prov" autocomplete="address-level1"></label>
-      <label class="full">Envío por<select id="f_envio"><option>Envío en el día (AMBA y CABA)</option><option>Correo Argentino (interior, ~3 días)</option><option>Andreani (interior, ~3 días)</option><option>Transporte de cargas (mayorista)</option></select></label>
+      <label>Provincia<select id="f_prov"><option value="">Elegí…</option></select></label>
+      <label class="full">Envío por<select id="f_envio"></select></label>
+      <label class="full" id="zonaWrap">Zona de entrega (AMBA y CABA)<select id="f_zona"><option value="">Elegí tu partido o zona…</option></select></label>
       <label class="full">Aclaraciones (opcional)<textarea id="f_nota" rows="2"></textarea></label>
     </div>
     <div class="note" id="formMsg"></div>
@@ -387,32 +390,51 @@ function renderCart() {
     l.appendChild(img); l.appendChild(mid); l.appendChild(q); box.appendChild(l);
   });
   var total = items.reduce(function (s, it) { return s + it.sub; }, 0);
-  document.getElementById("total").textContent = fmt(total);
+  var sh = shipQuote();
+  document.getElementById("subtotal").textContent = fmt(total);
+  document.getElementById("shipName").textContent = field("f_envio") === "cargas" ? "Envío (se paga al recibir)" : "Envío";
+  document.getElementById("shipCost").textContent = !items.length ? "—" : sh.error ? "elegí tu zona" : sh.cost ? fmt(sh.cost) : "$0";
+  document.getElementById("total").textContent = fmt(total + (sh.cost || 0));
   document.getElementById("cartCount").textContent = items.reduce(function (s, it) { return s + it.q; }, 0);
   document.getElementById("bigWarn").textContent = items.some(function (it) { return it.big; }) ? "Más de " + MM.MAX_ONLINE_QTY + " unidades de un producto: ese pedido se cotiza por WhatsApp." : "";
 }
 
 function field(id) { return document.getElementById(id).value.trim(); }
-function buyer() { return { nombre: field("f_nombre"), tel: field("f_tel"), mail: field("f_mail"), dni: field("f_dni"), calle: field("f_calle"), piso: field("f_piso"), loc: field("f_loc"), prov: field("f_prov"), cp: field("f_cp"), envio: field("f_envio"), nota: field("f_nota") }; }
+function buyer() { return { nombre: field("f_nombre"), tel: field("f_tel"), mail: field("f_mail"), dni: field("f_dni"), calle: field("f_calle"), piso: field("f_piso"), loc: field("f_loc"), prov: field("f_prov"), cp: field("f_cp"), envio: field("f_envio"), zona: field("f_zona"), nota: field("f_nota") }; }
+function shipQuote() { return MM.shipping(field("f_envio"), field("f_zona"), field("f_prov"), cartItems()); }
+
+/* Opciones de envío, provincias y zonas Flex */
+(function () {
+  var env = document.getElementById("f_envio"), prov = document.getElementById("f_prov"), zona = document.getElementById("f_zona");
+  MM.ENVIOS.forEach(function (e) { var o = el("option", "", e.label); o.value = e.id; env.appendChild(o); });
+  MM.PROVINCIAS.forEach(function (p) { var o = el("option", "", p); o.value = p; prov.appendChild(o); });
+  MM.FLEX.forEach(function (g) {
+    var og = document.createElement("optgroup"); og.label = g.name + " · " + fmt(g.price);
+    g.zones.forEach(function (z) { var o = el("option", "", z); o.value = z; og.appendChild(o); });
+    zona.appendChild(og);
+  });
+})();
 
 function buildMessage() {
   var items = cartItems(), b = buyer();
   var lines = ["Hola! Quiero hacer este pedido en Masita Market (pago por transferencia):", ""];
   items.forEach(function (it) { lines.push(it.q + " x " + it.p.n + " (" + fmt(it.pu) + " c/u) = " + fmt(it.sub) + (it.big ? " [consultar precio]" : "")); });
-  lines.push("", "Total productos: " + fmt(items.reduce(function (s, it) { return s + it.sub; }, 0)) + " (envío a coordinar)", "", "Datos de envío:", "Nombre: " + b.nombre, "Teléfono: " + b.tel);
+  var sub = items.reduce(function (s, it) { return s + it.sub; }, 0), sh = shipQuote();
+  lines.push("", "Productos: " + fmt(sub), "Envío: " + (sh.label || "") + " = " + fmt(sh.cost || 0), "Total: " + fmt(sub + (sh.cost || 0)), "", "Datos de envío:", "Nombre: " + b.nombre, "Teléfono: " + b.tel);
   if (b.mail) lines.push("Email: " + b.mail);
   if (b.dni) lines.push("DNI: " + b.dni);
-  lines.push("Dirección: " + b.calle + (b.piso ? " " + b.piso : ""), "Localidad: " + b.loc, "Provincia: " + b.prov, "Código postal: " + b.cp, "Envío por: " + b.envio);
+  lines.push("Dirección: " + b.calle + (b.piso ? " " + b.piso : ""), "Localidad: " + b.loc, "Provincia: " + b.prov, "Código postal: " + b.cp);
   if (b.nota) lines.push("Aclaraciones: " + b.nota);
   return lines.join("\n");
 }
 
 function missing() {
   var need = [["f_nombre","nombre"],["f_tel","teléfono"],["f_calle","calle y número"],["f_cp","código postal"],["f_loc","localidad"],["f_prov","provincia"]];
-  var interior = !/AMBA/.test(field("f_envio"));
+  var interior = field("f_envio") !== "flex";
+  document.getElementById("zonaWrap").hidden = interior;
   document.getElementById("mailHint").textContent = interior ? "(para el seguimiento)" : "(opcional)";
   document.getElementById("dniHint").textContent = interior ? "(lo pide el correo)" : "(opcional)";
-  if (interior) need.push(["f_dni","DNI"],["f_mail","email"]);
+  if (interior) need.push(["f_dni","DNI"],["f_mail","email"]); else need.push(["f_zona","zona de entrega"]);
   var m = need.filter(function (x) { return !field(x[0]); }).map(function (x) { return x[1]; });
   if (!cartItems().length) m.unshift("productos");
   return m;

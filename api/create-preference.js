@@ -28,12 +28,20 @@ module.exports = async (req, res) => {
   const buyer = {
     nombre: clean(b.nombre, 80), tel: clean(b.tel, 30), mail: clean(b.mail, 100), dni: clean(b.dni, 11).replace(/\D/g, ""),
     calle: clean(b.calle, 120), piso: clean(b.piso, 40), loc: clean(b.loc, 80),
-    prov: clean(b.prov, 60), cp: clean(b.cp, 12), envio: clean(b.envio, 40), nota: clean(b.nota, 300)
+    prov: clean(b.prov, 60), cp: clean(b.cp, 12), zona: clean(b.zona, 60), nota: clean(b.nota, 300)
   };
+  const envioId = clean(b.envio, 20);
   const need = ["nombre", "tel", "calle", "loc", "prov", "cp"];
-  if (!/AMBA/.test(buyer.envio)) need.push("dni", "mail");
+  if (envioId !== "flex") need.push("dni", "mail");
   const faltan = need.filter(k => !buyer[k]);
   if (faltan.length) return res.status(400).json({ error: "Faltan datos de envío: " + faltan.join(", ") });
+
+  // El envío también se calcula acá (zonas Flex / tarifas de Correo), nunca se toma lo que manda el navegador.
+  const ship = MM.shipping(envioId, buyer.zona, buyer.prov, items.map(it => ({ p: MM.byId(it.id), q: it.quantity })));
+  if (ship.error) return res.status(400).json({ error: ship.error });
+  buyer.envio = ship.label;
+  buyer.envio_costo = ship.cost;
+  if (ship.cost > 0) items.push({ id: "envio", title: "Envío: " + ship.label, quantity: 1, unit_price: ship.cost, currency_id: "ARS" });
 
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const base = "https://" + host;

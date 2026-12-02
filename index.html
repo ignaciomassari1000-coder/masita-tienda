@@ -385,10 +385,13 @@ function renderGrid() {
 }
 
 function cartItems() {
-  return Object.keys(cart).filter(function (k) { return cart[k] > 0 && MM.byId(k.split("|")[0]); }).map(function (k) {
-    var parts = k.split("|"), p = MM.byId(parts[0]), q = cart[k], pu = MM.unitPrice(p, q);
+  var keys = Object.keys(cart).filter(function (k) { return cart[k] > 0 && MM.byId(k.split("|")[0]); });
+  // Los colores de un mismo producto se suman para el descuento por cantidad.
+  var tot = {}; keys.forEach(function (k) { var id = k.split("|")[0]; tot[id] = (tot[id] || 0) + cart[k]; });
+  return keys.map(function (k) {
+    var parts = k.split("|"), p = MM.byId(parts[0]), q = cart[k], pu = MM.unitPrice(p, tot[parts[0]]);
     var v = p.vars ? p.vars.filter(function (x) { return x.c === parts[1]; })[0] || p.vars[0] : null;
-    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: q > MM.MAX_ONLINE_QTY };
+    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: tot[parts[0]] > MM.MAX_ONLINE_QTY };
   });
 }
 

@@ -20,7 +20,8 @@ module.exports = async (req, res) => {
     const q = parseInt(it.q, 10);
     if (!p || !q || q < 1) continue;
     if (q > MM.MAX_ONLINE_QTY) return res.status(400).json({ error: "Más de " + MM.MAX_ONLINE_QTY + " unidades de un producto se cotiza por WhatsApp." });
-    items.push({ id: p.id, title: p.n, quantity: q, unit_price: MM.unitPrice(p, q), currency_id: "ARS" });
+    const v = p.vars ? (p.vars.filter(x => x.c === String(it.c || ""))[0] || p.vars[0]) : null;
+    items.push({ id: p.id, title: p.n + (v ? " - " + v.c : ""), quantity: q, unit_price: MM.unitPrice(p, q), currency_id: "ARS" });
   }
   if (!items.length) return res.status(400).json({ error: "El pedido está vacío." });
 

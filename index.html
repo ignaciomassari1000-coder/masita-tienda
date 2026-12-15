@@ -376,7 +376,7 @@ document.getElementById("yr").textContent = new Date().getFullYear();
 /* Clips (videos verticales). Se reproducen desde Mercado Libre (HLS): Safari/iPhone lo hace solo; el resto usa hls.js. */
 var CL = MM.CLIPS.map(function (c) {
   var ps = c.ids.map(MM.byId).filter(function (p) { return p && P.indexOf(p) >= 0; });
-  return ps.length ? { p: ps[0], ps: ps, url: MM.CLIP_BASE + c.v + ".m3u8" } : null;
+  return ps.length ? { p: ps[0], ps: ps, url: c.f || MM.CLIP_BASE + c.v + ".m3u8" } : null;
 }).filter(Boolean);
 var nativeHls = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl");
 var clipsReady = false, vMuted = false;
@@ -385,7 +385,7 @@ function clipName(c) { return c.ps.length > 1 ? c.p.n.replace(/\s*\([^)]*\)\s*$/
 function bestPrice(p) { return p.t[p.t.length - 1][1]; }
 function attachClip(v, url, preview) {
   if (v._on) return; v._on = true;
-  if (nativeHls) v.src = url;
+  if (nativeHls || !/\.m3u8$/.test(url)) v.src = url;
   else { var h = new Hls(preview ? { startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 10 } : { capLevelToPlayerSize: true }); h.loadSource(url); h.attachMedia(v); v._hls = h; }
   var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
 }
@@ -562,7 +562,7 @@ function renderGrid() {
     b.onclick = function () {
       var q = parseInt(inp.value, 10); if (!q || q < 1) q = 1;
       var key = p.id + (sel ? "|" + sel.c : "");
-      var want = (cart[key] || 0) + q, max = sel && sel.s ? sel.s : Infinity;
+      var want = (cart[key] || 0) + q, max = (sel && sel.s) || p.s || Infinity;
       cart[key] = Math.min(want, max); save(); refresh();
       b.textContent = want > max ? (max === 1 ? "Queda 1 solo" : "Quedan " + max) : "¡Agregado!"; setTimeout(function () { b.textContent = "Agregar"; }, 1200);
     };
@@ -579,7 +579,7 @@ function cartItems() {
   return keys.map(function (k) {
     var parts = k.split("|"), p = MM.byId(parts[0]), q = cart[k], pu = MM.unitPrice(p, tot[parts[0]]);
     var v = p.vars ? p.vars.filter(function (x) { return x.c === parts[1]; })[0] || p.vars[0] : null;
-    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, max: v && v.s ? v.s : 0, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: tot[parts[0]] > MM.MAX_ONLINE_QTY };
+    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, max: (v && v.s) || p.s || 0, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: tot[parts[0]] > MM.MAX_ONLINE_QTY };
   });
 }
 

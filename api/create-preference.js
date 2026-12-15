@@ -24,10 +24,11 @@ module.exports = async (req, res) => {
     if (!p || !q || q < 1) continue;
     if (tot[p.id] > MM.MAX_ONLINE_QTY) return res.status(400).json({ error: "Más de " + MM.MAX_ONLINE_QTY + " unidades de un producto se cotiza por WhatsApp." });
     const v = p.vars ? (p.vars.filter(x => x.c === String(it.c || ""))[0] || p.vars[0]) : null;
-    if (v && v.s) {
-      const k = p.id + "|" + v.c;
+    const tope = (v && v.s) || p.s;
+    if (tope) {
+      const k = p.id + "|" + (v ? v.c : "");
       porVar[k] = (porVar[k] || 0) + q;
-      if (porVar[k] > v.s) return res.status(400).json({ error: "De \"" + v.c + "\" quedan " + v.s + ". Ajustá la cantidad." });
+      if (porVar[k] > tope) return res.status(400).json({ error: "De \"" + (v ? v.c : p.n) + "\" quedan " + tope + ". Ajustá la cantidad." });
     }
     items.push({ id: p.id, title: p.n + (v ? " - " + v.c : ""), quantity: q, unit_price: MM.unitPrice(p, tot[p.id]), currency_id: "ARS" });
   }

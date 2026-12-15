@@ -86,6 +86,7 @@ section.block{padding:72px 0 0}
 .sw button{width:44px;height:44px;padding:2px;border-radius:10px;border:2px solid var(--line);background:#fff}
 .sw button.on{border-color:var(--blue)}
 .sw button img{width:100%;height:100%;object-fit:cover;border-radius:7px}
+.sw select{width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
 .card .from{font-size:13px;color:var(--muted)}
 .card .from b{font-size:22px;color:var(--navy)}
 .tiers{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px;background:var(--bg);border-radius:12px;padding:10px 12px;font-variant-numeric:tabular-nums}
@@ -524,9 +525,15 @@ function renderGrid() {
       ph.appendChild(cb);
     }
     var best = p.t[p.t.length - 1][1], first = p.t[0][1];
-    ph.appendChild(el("span", "tag", "Hasta -" + Math.round((1 - best / first) * 100) + "%"));
+    if (best < first) ph.appendChild(el("span", "tag", "Hasta -" + Math.round((1 - best / first) * 100) + "%"));
     var sel = p.vars ? p.vars[0] : null, sw = null;
-    if (sel) {
+    if (sel && p.pick) {
+      sw = el("label", "sw"); sw.appendChild(el("span", "swl", p.pick));
+      var pk = document.createElement("select");
+      p.vars.forEach(function (v, i) { var o = el("option", "", v.c + (v.s === 1 ? " (queda 1)" : "")); o.value = i; pk.appendChild(o); });
+      pk.onchange = function () { sel = p.vars[+pk.value]; img.src = sel.img; };
+      sw.appendChild(pk);
+    } else if (sel) {
       img.src = sel.img;
       sw = el("div", "sw");
       var swLabel = el("div", "swl", "Color: " + sel.c);
@@ -538,7 +545,7 @@ function renderGrid() {
       });
       sw.insertBefore(swLabel, sw.firstChild);
     }
-    var from = el("div", "from"); from.appendChild(document.createTextNode("Hasta ")); from.appendChild(el("b", "", fmt(best))); from.appendChild(document.createTextNode(" por " + p.u));
+    var from = el("div", "from"); if (best < first) from.appendChild(document.createTextNode("Hasta ")); from.appendChild(el("b", "", fmt(best))); from.appendChild(document.createTextNode(" por " + p.u));
     var tiers = el("div", "tiers");
     p.t.forEach(function (x, i) {
       tiers.appendChild(el("span", "", x[0] === 1 ? "1 " + p.u : "Desde " + x[0] + " " + p.u + (p.u === "unidad" ? "es" : "s")));
@@ -555,11 +562,12 @@ function renderGrid() {
     b.onclick = function () {
       var q = parseInt(inp.value, 10); if (!q || q < 1) q = 1;
       var key = p.id + (sel ? "|" + sel.c : "");
-      cart[key] = (cart[key] || 0) + q; save(); refresh();
-      b.textContent = "¡Agregado!"; setTimeout(function () { b.textContent = "Agregar"; }, 1200);
+      var want = (cart[key] || 0) + q, max = sel && sel.s ? sel.s : Infinity;
+      cart[key] = Math.min(want, max); save(); refresh();
+      b.textContent = want > max ? (max === 1 ? "Queda 1 solo" : "Quedan " + max) : "¡Agregado!"; setTimeout(function () { b.textContent = "Agregar"; }, 1200);
     };
     add.appendChild(qty); add.appendChild(b);
-    c.appendChild(ph); c.appendChild(el("div", "n", p.n)); c.appendChild(el("div", "d", p.d)); if (sw) c.appendChild(sw); c.appendChild(from); c.appendChild(tiers); c.appendChild(add);
+    c.appendChild(ph); c.appendChild(el("div", "n", p.n)); c.appendChild(el("div", "d", p.d)); if (sw) c.appendChild(sw); c.appendChild(from); if (p.t.length > 1) c.appendChild(tiers); c.appendChild(add);
     g.appendChild(c);
   });
 }
@@ -571,7 +579,7 @@ function cartItems() {
   return keys.map(function (k) {
     var parts = k.split("|"), p = MM.byId(parts[0]), q = cart[k], pu = MM.unitPrice(p, tot[parts[0]]);
     var v = p.vars ? p.vars.filter(function (x) { return x.c === parts[1]; })[0] || p.vars[0] : null;
-    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: tot[parts[0]] > MM.MAX_ONLINE_QTY };
+    return { k: k, p: p, c: v ? v.c : "", img: v ? v.img : p.img, max: v && v.s ? v.s : 0, name: p.n + (v ? " - " + v.c : ""), q: q, pu: pu, sub: pu * q, big: tot[parts[0]] > MM.MAX_ONLINE_QTY };
   });
 }
 
@@ -588,7 +596,8 @@ function renderCart() {
     var minus = el("button", "", "−"); minus.type = "button"; minus.setAttribute("aria-label", "Menos");
     var plus = el("button", "", "+"); plus.type = "button"; plus.setAttribute("aria-label", "Más");
     minus.onclick = function () { cart[it.k] = it.q - 1; if (cart[it.k] <= 0) delete cart[it.k]; save(); refresh(); };
-    plus.onclick = function () { cart[it.k] = it.q + 1; save(); refresh(); };
+    plus.onclick = function () { if (it.max && it.q >= it.max) return; cart[it.k] = it.q + 1; save(); refresh(); };
+    if (it.max && it.q >= it.max) plus.disabled = true;
     q.appendChild(minus); q.appendChild(el("span", "", it.q)); q.appendChild(plus);
     l.appendChild(img); l.appendChild(mid); l.appendChild(q); box.appendChild(l);
   });

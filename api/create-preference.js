@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
 
   const items = [];
   // Los colores de un mismo producto se suman para el descuento por cantidad.
-  const tot = {};
+  const tot = {}, porVar = {};
   for (const it of body.items.slice(0, 30)) { const q = parseInt(it.q, 10); if (MM.byId(String(it.id)) && q > 0) tot[String(it.id)] = (tot[String(it.id)] || 0) + q; }
   for (const it of body.items.slice(0, 30)) {
     const p = MM.byId(String(it.id));
@@ -24,6 +24,11 @@ module.exports = async (req, res) => {
     if (!p || !q || q < 1) continue;
     if (tot[p.id] > MM.MAX_ONLINE_QTY) return res.status(400).json({ error: "Más de " + MM.MAX_ONLINE_QTY + " unidades de un producto se cotiza por WhatsApp." });
     const v = p.vars ? (p.vars.filter(x => x.c === String(it.c || ""))[0] || p.vars[0]) : null;
+    if (v && v.s) {
+      const k = p.id + "|" + v.c;
+      porVar[k] = (porVar[k] || 0) + q;
+      if (porVar[k] > v.s) return res.status(400).json({ error: "De \"" + v.c + "\" quedan " + v.s + ". Ajustá la cantidad." });
+    }
     items.push({ id: p.id, title: p.n + (v ? " - " + v.c : ""), quantity: q, unit_price: MM.unitPrice(p, tot[p.id]), currency_id: "ARS" });
   }
   if (!items.length) return res.status(400).json({ error: "El pedido está vacío." });
